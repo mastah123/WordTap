@@ -20,4 +20,7 @@ class TextMatcherTest {
         assertFalse(TextMatcher.matches(null, "Report", MatchMode.EXACT))
         assertFalse(TextMatcher.matches("Report", "  ", MatchMode.PARTIAL))
     }
+
+    @Test fun positionNeverMatchesText() =
+        assertFalse(TextMatcher.matches("Report", "Report", MatchMode.POSITION))
 }

@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">WordTap</string>
-    <string name="service_description">WordTap reads on-screen text to find words and elements, and taps them when you run a macro you created. Nothing leaves your device.</string>
+    <string name="service_description">WordTap reads on-screen text to find words and elements, and taps them when you run a macro you created. While you record or run a macro it may take screenshots to read text with on-device OCR. Nothing leaves your device.</string>
     <string name="stop_button_label">STOP</string>
     <string name="stop_button_description">Stop the running macro</string>
 </resources>

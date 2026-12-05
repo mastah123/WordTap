@@ -1,13 +1,16 @@
 package com.wordtap.app.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,57 +33,87 @@ import com.wordtap.app.service.isServiceEnabled
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MacroListScreen(onRun: (Macro) -> Unit, vm: MacroViewModel = viewModel()) {
+fun MacroListScreen(
+    onRun: (Macro) -> Unit,
+    onRecord: (String, Macro?) -> Unit,
+    vm: MacroViewModel = viewModel(),
+) {
     val macros by vm.macros.collectAsStateWithLifecycle()
     val runState by RunStatus.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var serviceOn by remember { mutableStateOf(isServiceEnabled(context)) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { serviceOn = isServiceEnabled(context) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        serviceOn = isServiceEnabled(context)
+        vm.reload()
+    }
 
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Macro?>(null) }
     var deleting by remember { mutableStateOf<Macro?>(null) }
+    var naming by remember { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("WordTap") }) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { creating = true }) { Text("New macro") }
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { StatusCard(serviceOn, runState) }
-            if (macros.isEmpty()) {
-                item { Text("No macros yet. Tap \"New macro\" to create one.") }
-            }
-            items(macros, key = { it.id }) { macro ->
-                MacroCard(
-                    macro = macro,
-                    canRun = serviceOn && macro.steps.isNotEmpty(),
-                    onRun = { onRun(macro) },
-                    onEdit = { editing = macro },
-                    onDelete = { deleting = macro },
-                )
+    if (creating || editing != null) {
+        MacroEditorScreen(
+            initial = editing,
+            onSave = {
+                vm.save(it)
+                creating = false
+                editing = null
+            },
+            onCancel = {
+                creating = false
+                editing = null
+            },
+        )
+    } else {
+        Scaffold(
+            topBar = { TopAppBar(title = { Text("WordTap") }) },
+            floatingActionButton = {
+                ExtendedFloatingActionButton(onClick = {
+                    if (serviceOn) {
+                        naming = true
+                    } else {
+                        Toast.makeText(context, "Enable the accessibility service first", Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("Record macro") }
+            },
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier.padding(padding),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item { StatusCard(serviceOn, runState) }
+                item {
+                    OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("New manual macro")
+                    }
+                }
+                if (macros.isEmpty()) {
+                    item { Text("No macros yet. Tap \"Record macro\" to create one.") }
+                }
+                items(macros, key = { it.id }) { macro ->
+                    MacroCard(
+                        macro = macro,
+                        canRun = serviceOn && macro.steps.isNotEmpty(),
+                        onRun = { onRun(macro) },
+                        onRecord = { onRecord(macro.name, macro) },
+                        onEdit = { editing = macro },
+                        onDelete = { deleting = macro },
+                    )
+                }
             }
         }
     }
 
-    if (creating) {
-        MacroEditorDialog(
-            initial = null,
-            onSave = { vm.save(it); creating = false },
-            onDismiss = { creating = false },
-        )
-    }
-    editing?.let { macro ->
-        MacroEditorDialog(
-            initial = macro,
-            onSave = { vm.save(it); editing = null },
-            onDismiss = { editing = null },
+    if (naming) {
+        RecordNameDialog(
+            onStart = {
+                naming = false
+                onRecord(it, null)
+            },
+            onDismiss = { naming = false },
         )
     }
     deleting?.let { macro ->
@@ -89,7 +122,10 @@ fun MacroListScreen(onRun: (Macro) -> Unit, vm: MacroViewModel = viewModel()) {
             title = { Text("Delete macro?") },
             text = { Text("\"${macro.name}\" will be removed.") },
             confirmButton = {
-                TextButton(onClick = { vm.delete(macro.id); deleting = null }) { Text("Delete") }
+                TextButton(onClick = {
+                    vm.delete(macro.id)
+                    deleting = null
+                }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
         )

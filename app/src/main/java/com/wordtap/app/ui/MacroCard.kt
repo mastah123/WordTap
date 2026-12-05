@@ -1,6 +1,7 @@
 package com.wordtap.app.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,20 +19,23 @@ fun MacroCard(
     macro: Macro,
     canRun: Boolean,
     onRun: () -> Unit,
+    onRecord: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val padding = PaddingValues(horizontal = 4.dp)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(macro.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                macro.steps.joinToString(" → ") { it.word },
+                macro.steps.joinToString(" \u2192 ") { it.word },
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row {
-                TextButton(onClick = onRun, enabled = canRun) { Text("Run") }
-                TextButton(onClick = onEdit) { Text("Edit") }
-                TextButton(onClick = onDelete) { Text("Delete") }
+                TextButton(onClick = onRun, enabled = canRun, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Run") }
+                TextButton(onClick = onRecord, enabled = canRun, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Record") }
+                TextButton(onClick = onEdit, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Edit") }
+                TextButton(onClick = onDelete, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Delete") }
             }
         }
     }

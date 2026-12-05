@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
             MaterialTheme(colorScheme = colors) {
-                MacroListScreen(onRun = ::runMacro)
+                MacroListScreen(onRun = ::runMacro, onRecord = ::recordMacro)
             }
         }
     }
@@ -27,10 +27,22 @@ class MainActivity : ComponentActivity() {
     private fun runMacro(macro: Macro) {
         val service = WordTapService.instance
         when {
-            service == null ->
-                Toast.makeText(this, "Enable the WordTap accessibility service first", Toast.LENGTH_LONG).show()
+            service == null -> needService()
             service.runMacro(macro) -> moveTaskToBack(true)
-            else -> Toast.makeText(this, "A macro is already running or has no steps", Toast.LENGTH_SHORT).show()
+            else -> toast("Finish the current run or recording first, or the macro has no steps")
         }
     }
+
+    private fun recordMacro(name: String, existing: Macro?) {
+        val service = WordTapService.instance
+        when {
+            service == null -> needService()
+            service.startRecording(name, existing) -> moveTaskToBack(true)
+            else -> toast("Finish the current run or recording first")
+        }
+    }
+
+    private fun needService() = toast("Enable the WordTap accessibility service first")
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }

@@ -3,21 +3,20 @@ package com.wordtap.app.engine
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
-import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Taps a node: clicks the nearest clickable ancestor, or falls back to a gesture at its center. */
+/** Taps a target: clicks the nearest clickable ancestor, or falls back to a gesture at its center. */
 class Tapper(private val service: AccessibilityService) {
 
-    suspend fun tap(node: AccessibilityNodeInfo): Boolean {
-        val clickable = clickableAncestor(node)
-        if (clickable != null && clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-            return true
+    suspend fun tap(target: Target): Boolean {
+        val node = target.node
+        if (node != null) {
+            val clickable = clickableAncestor(node)
+            if (clickable != null && clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
         }
-        val bounds = Rect()
-        node.getBoundsInScreen(bounds)
+        val bounds = target.bounds
         if (bounds.isEmpty()) return false
         return tapAt(bounds.exactCenterX(), bounds.exactCenterY())
     }

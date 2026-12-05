@@ -2,12 +2,29 @@ package com.wordtap.app.model
 
 import java.util.UUID
 
-enum class MatchMode { EXACT, PARTIAL }
+/** EXACT: whole text equals the word. PARTIAL: text contains the word. POSITION: tap the recorded box. */
+enum class MatchMode { EXACT, PARTIAL, POSITION }
+
+enum class NotFoundAction { STOP, SKIP }
+
+/** A screen rectangle in pixels. Kept free of Android types so it can be unit tested. */
+data class Region(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    val centerX: Float get() = (left + right) / 2f
+    val centerY: Float get() = (top + bottom) / 2f
+}
 
 data class Step(
     val word: String,
     val mode: MatchMode = MatchMode.EXACT,
     val timeoutMs: Long = 5_000L,
+    val onNotFound: NotFoundAction = NotFoundAction.STOP,
+    val confirmBeforeTap: Boolean = false,
+    /** True when a real tap during recording changed the screen. */
+    val verified: Boolean = false,
+    /** Texts expected on screen after this step's tap (lowercase). */
+    val afterSignature: List<String> = emptyList(),
+    /** The box drawn during recording. Used as a hint when several matches exist. */
+    val region: Region? = null,
 )
 
 data class Macro(

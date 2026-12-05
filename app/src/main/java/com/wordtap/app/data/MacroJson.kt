@@ -2,6 +2,8 @@ package com.wordtap.app.data
 
 import com.wordtap.app.model.Macro
 import com.wordtap.app.model.MatchMode
+import com.wordtap.app.model.NotFoundAction
+import com.wordtap.app.model.Region
 import com.wordtap.app.model.Step
 import org.json.JSONArray
 import org.json.JSONObject
@@ -14,17 +16,25 @@ object MacroJson {
         val array = JSONArray()
         macros.forEach { macro ->
             val steps = JSONArray()
-            macro.steps.forEach { step ->
-                steps.put(
-                    JSONObject()
-                        .put("word", step.word)
-                        .put("mode", step.mode.name)
-                        .put("timeoutMs", step.timeoutMs),
-                )
-            }
+            macro.steps.forEach { steps.put(encodeStep(it)) }
             array.put(JSONObject().put("id", macro.id).put("name", macro.name).put("steps", steps))
         }
-        return JSONObject().put("version", 1).put("macros", array).toString()
+        return JSONObject().put("version", 2).put("macros", array).toString()
+    }
+
+    private fun encodeStep(step: Step): JSONObject {
+        val obj = JSONObject()
+            .put("word", step.word)
+            .put("mode", step.mode.name)
+            .put("timeoutMs", step.timeoutMs)
+            .put("onNotFound", step.onNotFound.name)
+            .put("confirmBeforeTap", step.confirmBeforeTap)
+            .put("verified", step.verified)
+            .put("afterSignature", JSONArray(step.afterSignature))
+        step.region?.let {
+            obj.put("region", JSONArray(listOf(it.left, it.top, it.right, it.bottom)))
+        }
+        return obj
     }
 
     fun decode(text: String): List<Macro> {
@@ -35,16 +45,24 @@ object MacroJson {
             Macro(
                 id = obj.getString("id"),
                 name = obj.getString("name"),
-                steps = (0 until stepsArray.length()).map { j ->
-                    val s = stepsArray.getJSONObject(j)
-                    Step(
-                        word = s.getString("word"),
-                        mode = runCatching { MatchMode.valueOf(s.getString("mode")) }
-                            .getOrDefault(MatchMode.EXACT),
-                        timeoutMs = s.optLong("timeoutMs", DEFAULT_TIMEOUT_MS),
-                    )
-                },
+                steps = (0 until stepsArray.length()).map { j -> decodeStep(stepsArray.getJSONObject(j)) },
             )
         }
+    }
+
+    private fun decodeStep(s: JSONObject): Step {
+        val after = s.optJSONArray("afterSignature")
+        return Step(
+            word = s.getString("word"),
+            mode = runCatching { MatchMode.valueOf(s.getString("mode")) }.getOrDefault(MatchMode.EXACT),
+            timeoutMs = s.optLong("timeoutMs", DEFAULT_TIMEOUT_MS),
+            onNotFound = runCatching { NotFoundAction.valueOf(s.getString("onNotFound")) }
+                .getOrDefault(NotFoundAction.STOP),
+            confirmBeforeTap = s.optBoolean("confirmBeforeTap", false),
+            verified = s.optBoolean("verified", false),
+            afterSignature = after?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+            region = s.optJSONArray("region")?.takeIf { it.length() == 4 }
+                ?.let { Region(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3)) },
+        )
     }
 }

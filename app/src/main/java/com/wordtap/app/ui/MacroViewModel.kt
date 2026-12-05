@@ -13,15 +13,18 @@ class MacroViewModel(app: Application) : AndroidViewModel(app) {
     private val _macros = MutableStateFlow(repository.load())
     val macros: StateFlow<List<Macro>> = _macros.asStateFlow()
 
-    fun save(macro: Macro) = update { list ->
-        if (list.any { it.id == macro.id }) list.map { if (it.id == macro.id) macro else it } else list + macro
+    fun save(macro: Macro) {
+        repository.upsert(macro)
+        reload()
     }
 
-    fun delete(id: String) = update { list -> list.filterNot { it.id == id } }
+    fun delete(id: String) {
+        repository.delete(id)
+        reload()
+    }
 
-    private fun update(transform: (List<Macro>) -> List<Macro>) {
-        val updated = transform(_macros.value)
-        _macros.value = updated
-        repository.save(updated)
+    /** Re-reads the file, because the accessibility service saves recorded macros on its own. */
+    fun reload() {
+        _macros.value = repository.load()
     }
 }

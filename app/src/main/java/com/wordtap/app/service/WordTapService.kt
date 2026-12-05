@@ -3,6 +3,8 @@ package com.wordtap.app.service
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
+import com.wordtap.app.data.MacroRepository
+import com.wordtap.app.engine.Engine
 import com.wordtap.app.engine.MacroRunner
 import com.wordtap.app.engine.RunStatus
 import com.wordtap.app.engine.label
@@ -17,23 +19,31 @@ import kotlinx.coroutines.launch
 class WordTapService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
+    private var recording: RecordingController? = null
+    private lateinit var engine: Engine
     private lateinit var overlay: StopOverlay
+    private lateinit var confirmOverlay: ConfirmOverlay
     private lateinit var runner: MacroRunner
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        engine = Engine(this)
         overlay = StopOverlay(this) { stopMacro() }
-        runner = MacroRunner(this)
+        confirmOverlay = ConfirmOverlay(this)
+        runner = MacroRunner(engine, confirmOverlay::ask)
         instance = this
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
-    override fun onInterrupt() = stopMacro()
+    override fun onInterrupt() {
+        stopMacro()
+        recording?.cancel()
+    }
 
-    /** Returns false if a macro is already running or the macro has no steps. */
+    /** Returns false if something is already running or recording, or the macro has no steps. */
     fun runMacro(macro: Macro): Boolean {
-        if (job?.isActive == true || macro.steps.isEmpty()) return false
+        if (job?.isActive == true || recording != null || macro.steps.isEmpty()) return false
         overlay.show()
         job = scope.launch {
             try {
@@ -46,14 +56,34 @@ class WordTapService : AccessibilityService() {
         return true
     }
 
+    /** Starts the recording panel. Pass [existing] to append steps to a saved macro. */
+    fun startRecording(name: String, existing: Macro?): Boolean {
+        if (job?.isActive == true || recording != null) return false
+        val controller = RecordingController(
+            service = this,
+            scope = scope,
+            engine = engine,
+            repository = MacroRepository(applicationContext),
+            macroName = name,
+            existing = existing,
+            onClosed = { recording = null },
+        )
+        recording = controller
+        controller.start()
+        return true
+    }
+
     fun stopMacro() {
         job?.cancel()
-        overlay.hide()
+        if (::overlay.isInitialized) overlay.hide()
+        if (::confirmOverlay.isInitialized) confirmOverlay.hide()
     }
 
     override fun onDestroy() {
         stopMacro()
+        recording?.cancel()
         scope.cancel()
+        if (::engine.isInitialized) engine.close()
         instance = null
         super.onDestroy()
     }

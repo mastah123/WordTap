@@ -1,19 +1,20 @@
 package com.wordtap.app.engine
 
-import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
-import android.view.accessibility.AccessibilityNodeInfo
 import com.wordtap.app.model.Macro
+import com.wordtap.app.model.NotFoundAction
 import com.wordtap.app.model.Step
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
-/** Runs a macro step by step. Cancelling the calling coroutine stops it immediately. */
-class MacroRunner(service: AccessibilityService) {
-    private val finder = NodeFinder(service)
-    private val tapper = Tapper(service)
+/**
+ * Runs a macro step by step. Cancelling the calling coroutine stops it immediately.
+ * [confirm] asks the person "tap this?" and returns true to tap, false to skip the step.
+ */
+class MacroRunner(
+    private val engine: Engine,
+    private val confirm: suspend (String) -> Boolean,
+) {
 
     suspend fun run(macro: Macro) {
         val state = RunStatus.state
@@ -24,16 +25,21 @@ class MacroRunner(service: AccessibilityService) {
             }
             for ((index, step) in macro.steps.withIndex()) {
                 state.value = RunState.Running(macro.name, index + 1, macro.steps.size, step.word)
-                val node = waitForNode(step)
-                if (node == null) {
+                var target = waitForTarget(step)
+                if (target == null) {
+                    if (step.onNotFound == NotFoundAction.SKIP) continue
                     state.value = RunState.Failed(macro.name, "\"${step.word}\" not found")
                     return
                 }
-                if (!tapper.tap(node)) {
+                if (step.confirmBeforeTap) {
+                    if (!confirm(step.word)) continue
+                    target = engine.targets.find(step, allowOcr = false) ?: target
+                }
+                if (!engine.tapper.tap(target)) {
                     state.value = RunState.Failed(macro.name, "could not tap \"${step.word}\"")
                     return
                 }
-                delay(AFTER_TAP_DELAY_MS)
+                engine.awaitLanded(step)
             }
             state.value = RunState.Finished(macro.name)
         } catch (e: CancellationException) {
@@ -42,11 +48,10 @@ class MacroRunner(service: AccessibilityService) {
         }
     }
 
-    private suspend fun waitForNode(step: Step): AccessibilityNodeInfo? {
+    private suspend fun waitForTarget(step: Step): Target? {
         val deadline = SystemClock.uptimeMillis() + step.timeoutMs
         while (true) {
-            val node = withContext(Dispatchers.Default) { finder.find(step) }
-            if (node != null) return node
+            engine.targets.find(step)?.let { return it }
             if (SystemClock.uptimeMillis() >= deadline) return null
             delay(POLL_INTERVAL_MS)
         }
@@ -54,7 +59,6 @@ class MacroRunner(service: AccessibilityService) {
 
     private companion object {
         const val START_DELAY_SECONDS = 3
-        const val AFTER_TAP_DELAY_MS = 800L
         const val POLL_INTERVAL_MS = 300L
     }
 }

@@ -119,3 +119,25 @@ Device: Android 11 or newer. Test version: see `app/build.gradle.kts`.
 - [ ] Importing the same file again adds copies named "(imported)" and changes nothing else.
 - [ ] A non-WordTap file shows "Not a WordTap export file".
 - [ ] The import confirmation shows the number of macros and the trust warning.
+
+## Voice
+- [ ] In a macro's editor, set a voice phrase such as "auto report". The card shows `Voice: "auto report"`.
+- [ ] "Speak a command" opens the listening card, asks for the microphone on first use, and minimizes WordTap.
+- [ ] Saying the phrase shows "Run ...?" over the target app. Run starts the macro after the countdown. Cancel does nothing.
+- [ ] With "Ask before running" off, the macro starts straight away.
+- [ ] The "WordTap Voice" tile closes the shade and listens. Saying something unrelated shows "No macro matches ...".
+- [ ] Two macros with the same phrase run neither and say they are ambiguous.
+- [ ] A phrase with one small slip (for example a plural) still matches. A very short phrase must be exact.
+- [ ] "Require on-device" ON on a phone without an offline model shows a clear message and does not listen.
+- [ ] Hands-free: turning it on asks for the microphone (and notifications on Android 13+), shows the listening notification and listens.
+- [ ] Saying only the wake word does nothing. "wordtap <phrase>" starts the macro (after the prompt if enabled). Speech without the wake word is ignored.
+- [ ] While a macro runs, "wordtap stop" stops it. Other phrases are ignored.
+- [ ] The notification's Stop action ends listening and turns the switch off.
+- [ ] Changing the wake word works after restarting hands-free.
+
+## Release pipeline
+- [ ] A push to `master` builds, runs the unit tests and uploads the debug APK.
+- [ ] Without the four signing secrets, the Release workflow fails early with the name of the missing secret.
+- [ ] A tag that does not match `versionName` fails the Release workflow.
+- [ ] A matching tag publishes a GitHub Release with `WordTap-vX.Y.Z.apk`, `SHA256SUMS.txt` and the changelog section as notes.
+- [ ] The signed APK installs over a debug build only after uninstalling it (different signing key).

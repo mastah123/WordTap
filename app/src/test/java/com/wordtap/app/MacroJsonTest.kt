@@ -19,6 +19,7 @@ class MacroJsonTest {
                 name = "Auto report",
                 repeatCount = 10,
                 repeatDelayMs = 5_000L,
+                voicePhrase = "auto report",
                 steps = listOf(
                     Step("More options", MatchMode.PARTIAL, 3_000L),
                     Step("Icon at 5,6", MatchMode.ICON, region = Region(1, 2, 3, 4), hasIcon = true),

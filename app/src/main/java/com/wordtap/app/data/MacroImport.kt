@@ -64,6 +64,7 @@ object MacroImport {
                     steps = steps,
                     repeatCount = macro.repeatCount.coerceIn(1, 999),
                     repeatDelayMs = macro.repeatDelayMs.coerceIn(0L, 3_600_000L),
+                    voicePhrase = macro.voicePhrase.take(60),
                 ),
             )
         }

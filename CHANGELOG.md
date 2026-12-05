@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: bug fix = patch, new feature = minor, breaking change = major.
 
+## [0.6.0] - 2026-12-03
+
+### Added
+- Voice commands. Give a macro a voice phrase in its editor and say it to start the macro.
+  - Push-to-talk through a "WordTap Voice" Quick Settings tile or the "Speak a command" button.
+  - Optional hands-free mode: say a wake word first ("wordtap auto report"). It runs as a foreground service with a visible notification. While a macro runs, only "stop" is accepted.
+  - Speech is matched on whole phrases with a small tolerance for recognition slips. Phrases that match equally well run nothing.
+  - "Run this macro?" prompt before a voice command starts anything (can be turned off).
+  - Offline recognition by default. A "Require on-device" switch controls whether the phone's speech service may be used.
+- Release pipeline: pushing a version tag builds a signed APK and publishes a GitHub Release with notes from this changelog and a checksum file. The tag must match the app version.
+- The build workflow now also compiles the release variant.
+
+### Changed
+- README rewritten as a project overview.
+- New permissions, all for voice only: microphone, foreground service (microphone) and notifications.
+- Lint no longer stops the build on warnings.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

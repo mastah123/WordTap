@@ -41,4 +41,6 @@ data class Macro(
     val steps: List<Step>,
     val repeatCount: Int = 1,
     val repeatDelayMs: Long = 2_000L,
+    /** Words that start this macro by voice, for example "auto report". Empty = no voice trigger. */
+    val voicePhrase: String = "",
 )

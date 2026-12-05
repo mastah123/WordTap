@@ -25,10 +25,11 @@ object MacroJson {
                     .put("name", macro.name)
                     .put("repeatCount", macro.repeatCount)
                     .put("repeatDelayMs", macro.repeatDelayMs)
+                    .put("voicePhrase", macro.voicePhrase)
                     .put("steps", steps),
             )
         }
-        return JSONObject().put("version", 5).put("macros", array).toString()
+        return JSONObject().put("version", 6).put("macros", array).toString()
     }
 
     private fun encodeStep(step: Step): JSONObject {
@@ -61,6 +62,7 @@ object MacroJson {
                 steps = (0 until stepsArray.length()).map { j -> decodeStep(stepsArray.getJSONObject(j), obj.getString("id"), j) },
                 repeatCount = obj.optInt("repeatCount", 1),
                 repeatDelayMs = obj.optLong("repeatDelayMs", DEFAULT_REPEAT_DELAY_MS),
+                voicePhrase = obj.optString("voicePhrase", ""),
             )
         }
     }

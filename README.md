@@ -1,64 +1,156 @@
 # WordTap
 
-![version](https://img.shields.io/badge/version-0.5.0-blue) ![platform](https://img.shields.io/badge/platform-Android%2011%2B-green) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+**Screen macros for Android that read what is on screen, then tap it for you.**
 
-An on-screen macro for Android that finds words and elements on screen and taps them. It reads menu items, 3-dot options and labelled icons through the Android Accessibility API.
+![Version](https://img.shields.io/badge/version-0.6.0-blue)
+![Android](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-## Screenshots
+WordTap records a sequence of taps as macros that find their targets by what they say or look like, not by fixed screen coordinates. A macro that taps "More options", then "Report" keeps working when the menu moves, the list scrolls or the app is slow to load. Everything runs on the device.
 
-<!-- Add screenshots here -->
-| Macro list | Editor | Floating stop button |
-|---|---|---|
-| _coming soon_ | _coming soon_ | _coming soon_ |
+## Highlights
 
-## Features (v0.5.0)
-- Record macros: draw a box, see what was detected, tap for real, verify the screen changed
-- Detects text via accessibility, with on-device OCR as a fallback; position taps for text-free icons
-- Auto-scroll until the word is found, with end-of-list and scroll-limit stops
-- Repeat a macro N times with a pause between runs
-- Run history with success or failure per step
-- Background learning of word position, scroll distance and load times (on-device, can be paused or reset)
-- Icon matching for targets with no text (image match, with position fallback)
-- Quick Settings tile and optional floating GO button for one-tap launch; volume-down twice as a backup stop
-- Export and import of macros as a JSON file
-- Step editor: reorder, copy, delete, wait time, scroll, skip-or-stop, ask-before-tap
-- Floating draggable STOP button while a macro runs
-- Everything stored on-device
+**Record by drawing a box**
+- Draw a box around a target, check what WordTap detected, and tap it for real. The step is marked verified when the screen changes.
+- Targets are found through the accessibility tree first, then on-device OCR, then icon image matching, with a recorded position as the last resort.
 
-## Roadmap
-| Version | Focus |
+**Playback that adapts**
+- Auto-scroll finds words below or above the fold, and stops at the end of the list or a scroll limit.
+- Waits for the screen to settle, checks that each step landed on the expected screen, and applies per-step timeouts, skip-or-stop rules and ask-before-tap prompts.
+- Repeat a macro N times, with a run history that shows success or failure per step.
+
+**Learns quietly in the background**
+- Remembers where a word usually appears, how many scrolls it takes and how long screens load. Hints only shorten the search, and the target is always confirmed on screen first.
+- Learns only from verified successes of finished runs, and drops a hint after two misses in a row. Can be paused or reset.
+
+**Start it your way**
+- Quick Settings tile, an optional floating GO button, voice commands (push-to-talk or a wake word), or the app itself.
+
+**Built to be stopped**
+- A draggable STOP button, volume-down twice, and "stop" by voice all end a run immediately.
+
+**Portable**
+- Export and import macros, including icon images, as a JSON file.
+
+## How it works
+
+```mermaid
+flowchart LR
+    App[Compose app] --> Store[(Macros, history and learning as JSON)]
+    App --> Service
+    Tile[Quick Settings tiles] --> Service
+    Button[GO and STOP buttons] --> Service
+    Voice[Voice commands] --> Service
+
+    subgraph Service[Accessibility service]
+        Runner[Macro runner] --> Finder[Target finder]
+        Finder --> Tree[Accessibility tree]
+        Finder --> OCR[On-device OCR]
+        Finder --> Icon[Icon matcher]
+        Runner --> Scroll[Scroller]
+        Runner --> Tap[Tapper]
+        Runner --> Learn[Learning hints]
+    end
+```
+
+For each step the runner works through the same ladder: wait briefly for the word, scroll to look for it if allowed, then tap and wait for the next screen. Learned hints reorder the search (look in the usual place first, scroll straight to the usual spot) but never skip the check that the target is really there.
+
+## Tech stack
+
+| Area | Choice |
 |---|---|
-| 0.2 | Done: recording, OCR fallback, verified taps, step editor |
-| 0.3 | Done: auto-scroll, repeat N times, run history |
-| 0.4 | Done: background learning |
-| 0.5 | Done: icon matching, tile, GO button, export/import, volume stop |
-| 0.6 | Voice-activated macros |
+| Language | Kotlin 2.0, coroutines |
+| UI | Jetpack Compose, Material 3 |
+| Automation | Android AccessibilityService (tree reading, gestures, screenshots) |
+| Text recognition | ML Kit text recognition, bundled model, no network |
+| Icon matching | Own coarse-to-fine grayscale matcher (no native libraries) |
+| Voice | Android SpeechRecognizer, offline model preferred |
+| Storage | JSON files and preferences in app-private storage |
+| Build | Gradle 8.9, Android Gradle Plugin 8.5, GitHub Actions |
+| Targets | minSdk 30 (Android 11), targetSdk 34 |
 
-## Setup
-1. Install the APK (see Actions artifacts or Releases).
-2. Open WordTap, tap **Accessibility**, and enable **WordTap**.
-3. On sideloaded installs, if the switch is greyed out: **App info** > three-dot menu > **Allow restricted settings**, then try again.
-4. Tap **Record macro**, name it, and WordTap minimizes. Open the screen you need and use the recording panel: **Draw box** around the target, check the detected text, then **Tap**. Repeat for each step, then **Done**.
-5. Press **Run** on the macro, switch to your target app. A 3 s countdown starts, then the red STOP button appears.
+## Project structure
 
-## Permissions
-- **Accessibility service**: reads on-screen text, takes screenshots for OCR and icon matching, performs taps, and watches the volume-down key for the backup stop. This is the only permission. The STOP button uses an accessibility overlay, so no "draw over other apps" permission is needed.
+```
+app/src/main/java/com/wordtap/app/
+  model/     Macro, Step, run records, learning data
+  data/      JSON storage, export and import, icon files, settings
+  engine/    Target finding, OCR, icon matching, scrolling, macro runner, learning rules
+  service/   Accessibility service, overlays, recording, tile, quick launch
+  voice/     Voice matching, push-to-talk, hands-free service
+  ui/        Compose screens: macros, editor, history, learning, settings
+app/src/test/   Unit tests for the pure logic
+docs/TESTING.md  Manual test checklist
+.github/workflows/  Build and release pipelines
+```
 
-## Privacy
-Everything stays on the device. WordTap does not use the network and only stores the macros you create.
+## Getting started
 
-## Build
-CI builds with GitHub Actions (`.github/workflows/build.yml`) using JDK 17 and Gradle 8.9. Locally, open the project in Android Studio. For signed releases, add the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` and run the **Signed release** workflow. Never commit keystores.
+**Requirements:** Android 11 or newer, and JDK 17 plus Android Studio (or Gradle 8.9) to build.
+
+1. **Build or download** the APK. CI builds a debug APK on every push to `master`, and tagged releases publish a signed APK.
+2. **Install** it and open WordTap.
+3. **Enable the service:** tap **Accessibility**, then turn on **WordTap**. For sideloaded installs, if the switch is greyed out, open **App info**, use the three-dot menu and choose **Allow restricted settings**, then try again.
+4. **Record a macro:** tap **Record macro**, name it, open the screen you need, then use the panel: **Draw box**, check the detection, **Tap**, repeat, and **Done**.
+5. **Run it** from the macro card, the Quick Settings tile or the GO button. A three-second countdown lets you switch to the target app.
+
+## Voice commands
+
+Give a macro a voice phrase in its editor, for example "auto report".
+
+- **Push-to-talk:** tap the **WordTap Voice** tile (or **Speak a command** in the app) and say the phrase.
+- **Hands-free (optional):** turn on the wake word in Settings, then say it before the phrase: "wordtap auto report". The microphone stays on in a foreground service with a visible notification. While a macro runs, only "stop" is accepted.
+- **Safety:** by default WordTap asks "Run this macro?" before a voice command starts anything.
+- **Privacy:** recognition uses the phone's offline speech model when "Require on-device" is on (Android 12 or newer, offline language installed). Turn it off to also allow the phone's speech service, which may send audio to its provider.
+
+## Permissions and privacy
+
+| Permission | Why | Required |
+|---|---|---|
+| Accessibility service | Read on-screen text, tap, scroll, take screenshots for OCR and icon matching, watch the volume-down key | Yes |
+| Microphone | Voice commands | Only for voice |
+| Foreground service (microphone) and notifications | Hands-free listening | Only for hands-free |
+
+- The app does not request the INTERNET permission.
+- Macros, run history, learned hints and icon images stay in app-private storage. Learning stores positions, scroll counts and timings, not screen text.
+- Export files contain your macros and icon images. Import only files you trust, since a macro can tap things on your screen.
+- Some apps hide their content from accessibility services or block screenshots. Automating apps can also break their terms of service or get accounts flagged, so use it responsibly.
+
+## Quality
+
+- Unit tests cover text matching, icon matching, screen signatures, learning rules, voice matching, JSON storage, history, and export and import safety. CI runs them on every push.
+- `docs/TESTING.md` is a manual checklist for the parts that need a device: recording, playback, scrolling, overlays, voice and the tile.
+
+## Build and release
+
+- **Build** (`.github/workflows/build.yml`): unit tests, debug APK and an unsigned release compile on every push and pull request.
+- **Release** (`.github/workflows/release.yml`): builds a signed APK, runs the tests, and on a version tag publishes a GitHub Release with release notes taken from `CHANGELOG.md` and a SHA-256 checksum file.
+- **Secrets:** add `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` under *Settings > Secrets and variables > Actions*. Never commit a keystore.
+
+To cut a release: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add the version to `CHANGELOG.md`, commit, then push a matching tag.
+
+```bash
+git tag v0.6.0
+git push origin v0.6.0
+```
+
+The workflow stops if the tag does not match `versionName`.
 
 ## Limitations
-- Icon matching needs a clear, high-contrast image. It does not handle resized or rotated icons (a different screen size or icon size needs a new recording).
-- Quick Settings tile: add it yourself from the edit button of your Quick Settings panel.
-- Learning only starts after 3 verified runs of a step, and never uses data from failed or stopped runs.
+
+- OCR reads Latin scripts only.
+- Icon matching needs a clear, high-contrast image and does not handle resized or rotated icons.
+- Auto-scroll uses the largest scrollable list on screen. Horizontal carousels and nested lists may need their own step.
 - Screens with no accessibility text cannot be verified, so they are not learned from.
-- Auto-scroll uses the largest scrollable list on screen. Horizontal carousels and nested lists may need a separate step.
-- OCR reads Latin scripts only for now. Apps that block screenshots (secure windows) cannot be read by OCR; accessibility text still works.
-- Undo during recording presses Back, which does not always reverse a tap.
-Some apps hide their content from accessibility services or block automation. Use WordTap responsibly and follow each app's terms; automated actions can get accounts flagged.
+- Offline voice needs Android 12 or newer.
+- Hands-free listening uses battery and is not restarted by the system after a reboot until the app is opened.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for every version, from the first tap engine (0.1) to voice commands (0.6).
 
 ## License
-MIT. See [LICENSE](LICENSE). Testing checklist: [docs/TESTING.md](docs/TESTING.md).
+
+MIT. See [LICENSE](LICENSE).

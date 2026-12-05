@@ -38,6 +38,9 @@ fun MacroCard(
             if (isQuick) {
                 Text("Quick-launch macro", style = MaterialTheme.typography.bodySmall)
             }
+            if (macro.voicePhrase.isNotBlank()) {
+                Text("Voice: \"${macro.voicePhrase}\"", style = MaterialTheme.typography.bodySmall)
+            }
             Row {
                 TextButton(onClick = onRun, enabled = canRun, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Run") }
                 TextButton(onClick = onRecord, enabled = canRun, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Record") }

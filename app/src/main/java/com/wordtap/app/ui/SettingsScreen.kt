@@ -1,6 +1,9 @@
 package com.wordtap.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -19,6 +22,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -37,12 +41,14 @@ import com.wordtap.app.data.AppSettings
 import com.wordtap.app.data.ExportData
 import com.wordtap.app.data.MacroTransfer
 import com.wordtap.app.service.WordTapService
+import com.wordtap.app.voice.HandsFree
+import com.wordtap.app.voice.VoiceListener
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
 private const val MAX_IMPORT_BYTES = 8 * 1024 * 1024
 
-/** Quick-launch options, the volume-key stop, and export/import of macros. */
+/** Quick launch, voice, the volume-key stop, and export/import of macros. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
@@ -51,9 +57,26 @@ fun SettingsScreen(onBack: () -> Unit) {
     val transfer = remember { MacroTransfer(context) }
     var idleButton by remember { mutableStateOf(settings.idleButton) }
     var volumeStop by remember { mutableStateOf(settings.volumeStop) }
+    var voiceConfirm by remember { mutableStateOf(settings.voiceConfirm) }
+    var onDeviceOnly by remember { mutableStateOf(settings.voiceOnDeviceOnly) }
+    var handsFree by remember { mutableStateOf(settings.handsFree) }
+    var wakeWord by remember { mutableStateOf(settings.wakeWord) }
     var pendingImport by remember { mutableStateOf<ExportData?>(null) }
 
     BackHandler(onBack = onBack)
+
+    val handsFreePermissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { _ ->
+        val micGranted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (micGranted) {
+            settings.handsFree = true
+            handsFree = true
+            HandsFree.start(context)
+        } else {
+            Toast.makeText(context, "Microphone permission is needed for hands-free listening", Toast.LENGTH_LONG).show()
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -112,6 +135,71 @@ fun SettingsScreen(onBack: () -> Unit) {
                     Text(
                         "GO runs the quick-launch macro. Long-press it to pick any macro. During a run it " +
                             "becomes the red STOP button. Drag it anywhere.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            item {
+                SettingsCard("Voice") {
+                    Text(
+                        "Give a macro a voice phrase in its editor, then tap the \"WordTap Voice\" tile (or " +
+                            "\"Speak a command\" in the app) and say the phrase.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    SwitchRow("Ask before running a voice command", voiceConfirm) {
+                        voiceConfirm = it
+                        settings.voiceConfirm = it
+                    }
+                    SwitchRow("Require on-device recognition", onDeviceOnly) {
+                        onDeviceOnly = it
+                        settings.voiceOnDeviceOnly = it
+                    }
+                    Text(
+                        "On: uses the phone's offline speech model only (Android 12 or newer, with the offline " +
+                            "language installed). Off: also allows your phone's speech service, which may send " +
+                            "audio to its provider.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    SwitchRow("Hands-free: listen for the wake word", handsFree) { on ->
+                        when {
+                            !on -> {
+                                handsFree = false
+                                settings.handsFree = false
+                                HandsFree.stop(context)
+                            }
+                            !VoiceListener.onDeviceAvailable(context) ->
+                                Toast.makeText(
+                                    context,
+                                    "Hands-free needs offline speech recognition (Android 12 or newer)",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            else -> {
+                                val permissions = buildList {
+                                    add(Manifest.permission.RECORD_AUDIO)
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        add(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                }
+                                handsFreePermissions.launch(permissions.toTypedArray())
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = wakeWord,
+                        onValueChange = {
+                            wakeWord = it
+                            val clean = it.trim().lowercase()
+                            if (clean.length >= 3) settings.wakeWord = clean
+                        },
+                        label = { Text("Wake word") },
+                        supportingText = { Text("At least 3 letters. Say it first: \"wordtap auto report\".") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        "Hands-free keeps the microphone on with a notification and uses battery. Only speech " +
+                            "that starts with the wake word is used. While a macro runs, only \"stop\" works. " +
+                            "Turn off \"Ask before running\" for fully hands-free starts.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

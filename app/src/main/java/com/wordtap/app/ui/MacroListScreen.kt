@@ -3,6 +3,7 @@ package com.wordtap.app.ui
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,12 +32,14 @@ import com.wordtap.app.data.AppSettings
 import com.wordtap.app.engine.RunStatus
 import com.wordtap.app.model.Macro
 import com.wordtap.app.service.isServiceEnabled
+import com.wordtap.app.voice.HandsFree
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MacroListScreen(
     onRun: (Macro) -> Unit,
     onRecord: (String, Macro?) -> Unit,
+    onSpeak: () -> Unit,
     vm: MacroViewModel = viewModel(),
 ) {
     val macros by vm.macros.collectAsStateWithLifecycle()
@@ -48,6 +51,7 @@ fun MacroListScreen(
         serviceOn = isServiceEnabled(context)
         vm.reload()
         quickId = AppSettings(context).quickMacroId
+        HandsFree.ensureRunning(context)
     }
 
     var creating by remember { mutableStateOf(false) }
@@ -107,8 +111,13 @@ fun MacroListScreen(
             ) {
                 item { StatusCard(serviceOn, runState) }
                 item {
-                    OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("New manual macro")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { creating = true }, modifier = Modifier.weight(1f)) {
+                            Text("New manual")
+                        }
+                        OutlinedButton(onClick = onSpeak, modifier = Modifier.weight(1f)) {
+                            Text("Speak a command")
+                        }
                     }
                 }
                 if (macros.isEmpty()) {

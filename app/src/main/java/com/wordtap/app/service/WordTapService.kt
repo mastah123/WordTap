@@ -20,12 +20,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class WordTapService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private var recording: RecordingController? = null
     private var lastVolumeDown = 0L
+    private var confirmingVoice = false
     private lateinit var settings: AppSettings
     private lateinit var engine: Engine
     private lateinit var stopOverlay: StopOverlay
@@ -96,6 +98,23 @@ class WordTapService : AccessibilityService() {
         return true
     }
 
+    /** Starts a macro named by voice, after asking "Run this macro?" unless that is switched off. */
+    fun runByVoice(macro: Macro) {
+        if (!::settings.isInitialized || !settings.voiceConfirm) {
+            runMacro(macro)
+            return
+        }
+        if (confirmingVoice || isRunning() || recording != null) return
+        confirmingVoice = true
+        scope.launch {
+            try {
+                if (withTimeoutOrNull(VOICE_CONFIRM_MS) { confirmOverlay.askRun(macro.name) } == true) runMacro(macro)
+            } finally {
+                confirmingVoice = false
+            }
+        }
+    }
+
     /** Starts the recording panel. Pass [existing] to append steps to a saved macro. */
     fun startRecording(name: String, existing: Macro?): Boolean {
         if (isRunning() || recording != null) return false
@@ -152,6 +171,7 @@ class WordTapService : AccessibilityService() {
 
     companion object {
         private const val DOUBLE_PRESS_MS = 800L
+        private const val VOICE_CONFIRM_MS = 15_000L
 
         @Volatile
         var instance: WordTapService? = null

@@ -46,6 +46,7 @@ fun MacroEditorScreen(initial: Macro?, onSave: (Macro) -> Unit, onCancel: () -> 
     var repeat by remember { mutableStateOf((initial?.repeatCount ?: 1).toString()) }
     var pause by remember { mutableStateOf(((initial?.repeatDelayMs ?: 2_000L) / 1000).toString()) }
     var quick by remember { mutableStateOf(initial != null && settings.quickMacroId == initial.id) }
+    var phrase by remember { mutableStateOf(initial?.voicePhrase.orEmpty()) }
     // null = no dialog, -1 = adding a new step, otherwise the index being edited.
     var dialogIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -72,6 +73,7 @@ fun MacroEditorScreen(initial: Macro?, onSave: (Macro) -> Unit, onCancel: () -> 
                                     steps = steps,
                                     repeatCount = (repeat.toIntOrNull() ?: 1).coerceIn(1, 999),
                                     repeatDelayMs = (pause.toLongOrNull() ?: 2L).coerceIn(0L, 3600L) * 1000,
+                                    voicePhrase = phrase.trim().take(60),
                                 ),
                             )
                         },
@@ -120,6 +122,16 @@ fun MacroEditorScreen(initial: Macro?, onSave: (Macro) -> Unit, onCancel: () -> 
                     Spacer(Modifier.width(12.dp))
                     Text("Quick-launch macro (tile and GO button)")
                 }
+            }
+            item {
+                OutlinedTextField(
+                    value = phrase,
+                    onValueChange = { phrase = it.take(60) },
+                    label = { Text("Voice phrase (optional)") },
+                    supportingText = { Text("For example: auto report. Give each macro a different phrase.") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             itemsIndexed(steps) { index, step ->
                 StepRow(

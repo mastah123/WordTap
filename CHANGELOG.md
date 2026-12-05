@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: bug fix = patch, new feature = minor, breaking change = major.
 
+## [0.5.0] - 2026-12-03
+
+### Added
+- Icon matching: a box with no text is saved as an image and found again on screen, near its usual spot first, then everywhere. Works with brightness changes and scrolling. Faint or flat images are refused and saved as a position tap instead.
+- Quick Settings tile: runs your quick-launch macro, or stops the running one. The shade closes before the macro starts.
+- Floating GO button (optional, in Settings): tap runs the quick-launch macro, long-press opens a menu of all macros. During a run it becomes the red STOP button in the same place.
+- Quick-launch switch in the macro editor.
+- Backup stop: press volume-down twice to stop a running macro (the volume does not change during a run).
+- Export and import of all macros (with icon images) to a JSON file. Imports never overwrite, replace unsafe ids and clamp values.
+- Settings screen.
+- New match mode "Icon" in the step editor.
+
+### Changed
+- The accessibility service now also requests key-event filtering (for the volume stop) and describes it in its description.
+- Recording a box with no text now offers Icon image or Position.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

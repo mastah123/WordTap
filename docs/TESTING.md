@@ -87,3 +87,35 @@ Device: Android 11 or newer. Test version: see `app/build.gradle.kts`.
 - [ ] "Reset" on a macro removes only that macro's entries. "Reset all learning" asks first and clears everything.
 - [ ] Editing a step (reorder, change wait time) keeps its learning. Copying a step starts fresh.
 - [ ] Learned hints never cause a tap on the wrong word: with the word missing, the run still fails with "not found".
+
+## Icon matching
+- [ ] Draw a box around an icon with no text (for example a heart or a share icon). The panel says "saved as an icon image" and offers Match: Icon image / Position.
+- [ ] Tap records the step. Playback taps the same icon.
+- [ ] The icon is found after the screen is scrolled, and in dark vs light brightness changes of the same theme.
+- [ ] With the same icon twice on screen, the one nearest the recorded spot is tapped.
+- [ ] A very faint or flat box says it will be saved as a position tap.
+- [ ] Step editor shows Match = Icon. The Icon button is greyed out for steps that have no image.
+- [ ] Copying an icon step keeps the icon working. Deleting a macro removes its icon files.
+- [ ] A missing icon on screen fails with "not found" and never taps another place.
+
+## Quick launch
+- [ ] In a macro's editor, the quick-launch switch marks it. The card shows "Quick-launch macro". Only one macro is quick-launch at a time.
+- [ ] Add the WordTap tile to Quick Settings. Its subtitle shows the macro name.
+- [ ] Tapping the tile closes the shade and runs the macro after the countdown.
+- [ ] Tapping the tile during a run stops it. With no quick-launch macro, a message explains.
+- [ ] Settings > Floating GO button: the blue GO button appears when idle, can be dragged, and hides during recording.
+- [ ] GO tap runs the quick-launch macro (or opens the menu if none is chosen). Long-press opens the macro menu. Picking a macro runs it. Close closes it.
+- [ ] During a run, the red STOP button appears where GO was.
+- [ ] Turning the GO switch off removes the button immediately.
+
+## Volume stop
+- [ ] While a macro runs, pressing volume-down twice quickly stops it and shows "Stopped". The volume level does not change.
+- [ ] When no macro is running, volume-down works normally.
+- [ ] With the setting off, volume-down never stops a run.
+
+## Export and import
+- [ ] Export macros saves a JSON file where you choose.
+- [ ] Import on a fresh install restores macros, including icon steps that still match.
+- [ ] Importing the same file again adds copies named "(imported)" and changes nothing else.
+- [ ] A non-WordTap file shows "Not a WordTap export file".
+- [ ] The import confirmation shows the number of macros and the trust warning.

@@ -37,7 +37,8 @@ fun StepEditorDialog(initial: Step?, onSave: (Step) -> Unit, onDismiss: () -> Un
     var confirm by remember { mutableStateOf(base.confirmBeforeTap) }
     var autoScroll by remember { mutableStateOf(base.autoScroll) }
     var maxScrolls by remember { mutableStateOf(base.maxScrolls.toString()) }
-    val modes = listOf(MatchMode.EXACT, MatchMode.PARTIAL, MatchMode.POSITION)
+    val modes = listOf(MatchMode.EXACT, MatchMode.PARTIAL, MatchMode.POSITION, MatchMode.ICON)
+    val fixedTarget = mode == MatchMode.POSITION || mode == MatchMode.ICON
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -50,14 +51,14 @@ fun StepEditorDialog(initial: Step?, onSave: (Step) -> Unit, onDismiss: () -> Un
                 OutlinedTextField(
                     value = word,
                     onValueChange = { word = it },
-                    label = { Text(if (mode == MatchMode.POSITION) "Label" else "Word to find and tap") },
+                    label = { Text(if (fixedTarget) "Label" else "Word to find and tap") },
                     singleLine = true,
                 )
                 Text("Match")
                 ChoiceRow(
-                    options = listOf("Exact", "Partial", "Position"),
+                    options = listOf("Exact", "Partial", "Position", "Icon"),
                     selectedIndex = modes.indexOf(mode),
-                    enabled = listOf(true, true, base.region != null),
+                    enabled = listOf(true, true, base.region != null, base.hasIcon),
                 ) { mode = modes[it] }
                 OutlinedTextField(
                     value = timeout,
@@ -101,7 +102,7 @@ fun StepEditorDialog(initial: Step?, onSave: (Step) -> Unit, onDismiss: () -> Un
                 onClick = {
                     val seconds = (timeout.toLongOrNull() ?: 5L).coerceIn(1L, 120L)
                     val trimmed = word.trim()
-                    val changed = mode != base.mode || (mode != MatchMode.POSITION && trimmed != base.word)
+                    val changed = mode != base.mode || (!fixedTarget && trimmed != base.word)
                     onSave(
                         base.copy(
                             word = trimmed,

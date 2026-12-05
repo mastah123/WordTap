@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.wordtap.app.data.AppSettings
 import com.wordtap.app.engine.RunStatus
 import com.wordtap.app.model.Macro
 import com.wordtap.app.service.isServiceEnabled
@@ -46,6 +47,7 @@ fun MacroListScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         serviceOn = isServiceEnabled(context)
         vm.reload()
+        quickId = AppSettings(context).quickMacroId
     }
 
     var creating by remember { mutableStateOf(false) }
@@ -54,14 +56,21 @@ fun MacroListScreen(
     var naming by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showLearning by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var quickId by remember { mutableStateOf(AppSettings(context).quickMacroId) }
 
     when {
         showHistory -> HistoryScreen(onBack = { showHistory = false })
         showLearning -> LearningScreen(onBack = { showLearning = false })
+        showSettings -> SettingsScreen(onBack = {
+            showSettings = false
+            vm.reload()
+        })
         creating || editing != null -> MacroEditorScreen(
             initial = editing,
             onSave = {
                 vm.save(it)
+                quickId = AppSettings(context).quickMacroId
                 creating = false
                 editing = null
             },
@@ -77,6 +86,7 @@ fun MacroListScreen(
                     actions = {
                         TextButton(onClick = { showLearning = true }) { Text("Learning") }
                         TextButton(onClick = { showHistory = true }) { Text("History") }
+                        TextButton(onClick = { showSettings = true }) { Text("Settings") }
                     },
                 )
             },
@@ -108,6 +118,7 @@ fun MacroListScreen(
                     MacroCard(
                         macro = macro,
                         canRun = serviceOn && macro.steps.isNotEmpty(),
+                        isQuick = macro.id == quickId,
                         onRun = { onRun(macro) },
                         onRecord = { onRecord(macro.name, macro) },
                         onEdit = { editing = macro },

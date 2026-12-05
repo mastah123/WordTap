@@ -6,6 +6,9 @@ import com.google.mlkit.vision.text.Text
 import com.wordtap.app.model.Region
 import com.wordtap.app.model.Step
 
+/** What was found inside a drawn box: its text (if any) and a picture of it. */
+data class RegionRead(val text: String?, val icon: Bitmap?)
+
 /** Finds or reads text from a screenshot, for screens that expose no accessibility text. */
 class OcrFinder(private val screenshotter: Screenshotter, private val ocr: OcrEngine) {
 
@@ -26,9 +29,9 @@ class OcrFinder(private val screenshotter: Screenshotter, private val ocr: OcrEn
         return matchLines(ocr.read(bitmap), step, 0, 0)
     }
 
-    /** All text inside (and just around) the box, joined into one line. Null if nothing was read. */
-    suspend fun readRegion(box: Rect): String? {
-        val bitmap = screenshotter.capture() ?: return null
+    /** Reads the text in (and just around) the box from one screenshot, and keeps a picture of the box itself. */
+    suspend fun readRegion(box: Rect): RegionRead {
+        val bitmap = screenshotter.capture() ?: return RegionRead(null, null)
         val left = (box.left - PAD).coerceIn(0, bitmap.width - 1)
         val top = (box.top - PAD).coerceIn(0, bitmap.height - 1)
         val right = (box.right + PAD).coerceIn(left + 1, bitmap.width)
@@ -39,9 +42,16 @@ class OcrFinder(private val screenshotter: Screenshotter, private val ocr: OcrEn
             val scale = MIN_SIDE.toFloat() / shortSide
             crop = Bitmap.createScaledBitmap(crop, (crop.width * scale).toInt(), (crop.height * scale).toInt(), true)
         }
-        val text = ocr.read(crop) ?: return null
-        val joined = text.textBlocks.flatMap { it.lines }.joinToString(" ") { it.text }.trim()
-        return joined.take(MAX_LABEL).ifBlank { null }
+        val text = ocr.read(crop)?.let { read ->
+            read.textBlocks.flatMap { it.lines }.joinToString(" ") { it.text }.trim().take(MAX_LABEL).ifBlank { null }
+        }
+
+        val iconLeft = box.left.coerceIn(0, bitmap.width - 1)
+        val iconTop = box.top.coerceIn(0, bitmap.height - 1)
+        val iconRight = box.right.coerceIn(iconLeft + 1, bitmap.width)
+        val iconBottom = box.bottom.coerceIn(iconTop + 1, bitmap.height)
+        val icon = Bitmap.createBitmap(bitmap, iconLeft, iconTop, iconRight - iconLeft, iconBottom - iconTop)
+        return RegionRead(text, icon)
     }
 
     private fun hintArea(hint: Region, width: Int, height: Int): Rect? {

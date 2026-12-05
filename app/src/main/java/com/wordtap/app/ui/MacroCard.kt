@@ -18,6 +18,7 @@ import com.wordtap.app.model.Macro
 fun MacroCard(
     macro: Macro,
     canRun: Boolean,
+    isQuick: Boolean,
     onRun: () -> Unit,
     onRecord: () -> Unit,
     onEdit: () -> Unit,
@@ -33,6 +34,9 @@ fun MacroCard(
             )
             if (macro.repeatCount > 1) {
                 Text("Repeats ${macro.repeatCount} times", style = MaterialTheme.typography.bodySmall)
+            }
+            if (isQuick) {
+                Text("Quick-launch macro", style = MaterialTheme.typography.bodySmall)
             }
             Row {
                 TextButton(onClick = onRun, enabled = canRun, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Run") }

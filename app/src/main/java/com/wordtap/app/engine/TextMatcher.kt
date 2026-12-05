@@ -10,7 +10,7 @@ object TextMatcher {
         return when (mode) {
             MatchMode.EXACT -> text.equals(word, ignoreCase = true)
             MatchMode.PARTIAL -> text.contains(word, ignoreCase = true)
-            MatchMode.POSITION -> false
+            MatchMode.POSITION, MatchMode.ICON -> false
         }
     }
 }

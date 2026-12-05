@@ -21,6 +21,7 @@ class MacroJsonTest {
                 repeatDelayMs = 5_000L,
                 steps = listOf(
                     Step("More options", MatchMode.PARTIAL, 3_000L),
+                    Step("Icon at 5,6", MatchMode.ICON, region = Region(1, 2, 3, 4), hasIcon = true),
                     Step(
                         word = "Report",
                         mode = MatchMode.EXACT,

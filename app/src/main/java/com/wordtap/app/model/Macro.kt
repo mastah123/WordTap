@@ -2,8 +2,8 @@ package com.wordtap.app.model
 
 import java.util.UUID
 
-/** EXACT: whole text equals the word. PARTIAL: text contains the word. POSITION: tap the recorded box. */
-enum class MatchMode { EXACT, PARTIAL, POSITION }
+/** EXACT: whole text equals the word. PARTIAL: text contains it. POSITION: tap the recorded box. ICON: match the saved image. */
+enum class MatchMode { EXACT, PARTIAL, POSITION, ICON }
 
 enum class NotFoundAction { STOP, SKIP }
 
@@ -29,7 +29,9 @@ data class Step(
     val autoScroll: Boolean = true,
     /** Scroll limit per search (down, then back up). */
     val maxScrolls: Int = 15,
-    /** Stable identity, used to attach learned hints to this step. */
+    /** True when an image of the target is saved for ICON matching. */
+    val hasIcon: Boolean = false,
+    /** Stable identity, used to attach learned hints and the icon image to this step. */
     val id: String = UUID.randomUUID().toString(),
 )
 

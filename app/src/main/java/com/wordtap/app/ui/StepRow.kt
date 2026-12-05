@@ -49,6 +49,7 @@ private fun describe(step: Step): String {
             MatchMode.EXACT -> "Exact"
             MatchMode.PARTIAL -> "Partial"
             MatchMode.POSITION -> "Position"
+            MatchMode.ICON -> "Icon"
         },
         "${step.timeoutMs / 1000}s",
         if (step.onNotFound == NotFoundAction.STOP) "stop if missing" else "skip if missing",

@@ -28,7 +28,7 @@ object MacroJson {
                     .put("steps", steps),
             )
         }
-        return JSONObject().put("version", 4).put("macros", array).toString()
+        return JSONObject().put("version", 5).put("macros", array).toString()
     }
 
     private fun encodeStep(step: Step): JSONObject {
@@ -42,6 +42,7 @@ object MacroJson {
             .put("afterSignature", JSONArray(step.afterSignature))
             .put("autoScroll", step.autoScroll)
             .put("maxScrolls", step.maxScrolls)
+            .put("hasIcon", step.hasIcon)
             .put("id", step.id)
         step.region?.let {
             obj.put("region", JSONArray(listOf(it.left, it.top, it.right, it.bottom)))
@@ -79,6 +80,7 @@ object MacroJson {
                 ?.let { Region(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3)) },
             autoScroll = s.optBoolean("autoScroll", true),
             maxScrolls = s.optInt("maxScrolls", DEFAULT_MAX_SCROLLS),
+            hasIcon = s.optBoolean("hasIcon", false),
             // Older files had no step ids: derive a stable one so learned hints survive restarts.
             id = s.optString("id").ifBlank { "legacy-$macroId-$index" },
         )

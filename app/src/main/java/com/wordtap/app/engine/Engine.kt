@@ -2,6 +2,7 @@ package com.wordtap.app.engine
 
 import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
+import com.wordtap.app.data.IconStore
 import com.wordtap.app.model.Profile
 import com.wordtap.app.model.Step
 import kotlin.math.roundToInt
@@ -14,8 +15,9 @@ class Engine(private val service: AccessibilityService) {
     val nodes = NodeFinder(service)
     val tapper = Tapper(service)
     private val ocr = OcrEngine()
-    val ocrFinder = OcrFinder(Screenshotter(service), ocr)
-    val targets = TargetFinder(nodes, ocrFinder)
+    private val screenshotter = Screenshotter(service)
+    val ocrFinder = OcrFinder(screenshotter, ocr)
+    val targets = TargetFinder(nodes, ocrFinder, IconFinder(screenshotter, IconStore(service.applicationContext)))
     val scroller = Scroller(service, nodes, tapper)
 
     /** Lowercase visible texts of the screen right now. */

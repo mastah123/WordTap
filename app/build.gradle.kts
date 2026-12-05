@@ -12,8 +12,8 @@ android {
         applicationId = "com.wordtap.app"
         minSdk = 30
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     // Signing values come from environment variables (GitHub Secrets). Nothing is stored in the repo.

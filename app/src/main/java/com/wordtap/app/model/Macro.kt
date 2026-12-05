@@ -29,6 +29,8 @@ data class Step(
     val autoScroll: Boolean = true,
     /** Scroll limit per search (down, then back up). */
     val maxScrolls: Int = 15,
+    /** Stable identity, used to attach learned hints to this step. */
+    val id: String = UUID.randomUUID().toString(),
 )
 
 data class Macro(

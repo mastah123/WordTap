@@ -51,6 +51,9 @@ class MacroJsonTest {
         assertEquals(15, step.maxScrolls)
         assertEquals(1, macro.repeatCount)
         assertEquals(2_000L, macro.repeatDelayMs)
+        // Steps without an id get a stable one, so learned hints survive app restarts.
+        assertEquals("legacy-x-0", step.id)
+        assertEquals(step.id, MacroJson.decode(json).first().steps.first().id)
     }
 
     @Test fun unknownModeFallsBackToExact() {

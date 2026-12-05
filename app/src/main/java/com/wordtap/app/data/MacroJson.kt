@@ -28,7 +28,7 @@ object MacroJson {
                     .put("steps", steps),
             )
         }
-        return JSONObject().put("version", 3).put("macros", array).toString()
+        return JSONObject().put("version", 4).put("macros", array).toString()
     }
 
     private fun encodeStep(step: Step): JSONObject {
@@ -42,6 +42,7 @@ object MacroJson {
             .put("afterSignature", JSONArray(step.afterSignature))
             .put("autoScroll", step.autoScroll)
             .put("maxScrolls", step.maxScrolls)
+            .put("id", step.id)
         step.region?.let {
             obj.put("region", JSONArray(listOf(it.left, it.top, it.right, it.bottom)))
         }
@@ -56,14 +57,14 @@ object MacroJson {
             Macro(
                 id = obj.getString("id"),
                 name = obj.getString("name"),
-                steps = (0 until stepsArray.length()).map { j -> decodeStep(stepsArray.getJSONObject(j)) },
+                steps = (0 until stepsArray.length()).map { j -> decodeStep(stepsArray.getJSONObject(j), obj.getString("id"), j) },
                 repeatCount = obj.optInt("repeatCount", 1),
                 repeatDelayMs = obj.optLong("repeatDelayMs", DEFAULT_REPEAT_DELAY_MS),
             )
         }
     }
 
-    private fun decodeStep(s: JSONObject): Step {
+    private fun decodeStep(s: JSONObject, macroId: String, index: Int): Step {
         val after = s.optJSONArray("afterSignature")
         return Step(
             word = s.getString("word"),
@@ -78,6 +79,8 @@ object MacroJson {
                 ?.let { Region(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3)) },
             autoScroll = s.optBoolean("autoScroll", true),
             maxScrolls = s.optInt("maxScrolls", DEFAULT_MAX_SCROLLS),
+            // Older files had no step ids: derive a stable one so learned hints survive restarts.
+            id = s.optString("id").ifBlank { "legacy-$macroId-$index" },
         )
     }
 }

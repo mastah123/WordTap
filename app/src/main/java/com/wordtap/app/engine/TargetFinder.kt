@@ -26,11 +26,21 @@ data class Target(
 class TargetFinder(private val nodes: NodeFinder, private val ocr: OcrFinder) {
     private var lastOcrAt = 0L
 
-    /** [fastOcr] shortens the OCR throttle, used while scrolling when every page must be checked. */
-    suspend fun find(step: Step, allowOcr: Boolean = true, fastOcr: Boolean = false): Target? {
+    /**
+     * [fastOcr] shortens the OCR throttle, used while scrolling when every page must be checked.
+     * [regionHint] is where the word was usually found. It picks between several matches and lets OCR
+     * read that area first. It never replaces the check that the word is really there.
+     */
+    suspend fun find(
+        step: Step,
+        allowOcr: Boolean = true,
+        fastOcr: Boolean = false,
+        regionHint: Region? = null,
+    ): Target? {
         if (step.mode == MatchMode.POSITION) {
             return step.region?.let { Target(null, it.toRect(), FoundVia.POSITION) }
         }
+        val preferred = regionHint ?: step.region
         val fromTree = withContext(Dispatchers.Default) {
             nodes.findAll(step).mapNotNull { node ->
                 val bounds = Rect()
@@ -38,17 +48,17 @@ class TargetFinder(private val nodes: NodeFinder, private val ocr: OcrFinder) {
                 if (bounds.isEmpty()) null else Target(node, bounds, FoundVia.ACCESSIBILITY)
             }
         }
-        pickClosest(fromTree, step.region)?.let { return it }
+        pickClosest(fromTree, preferred)?.let { return it }
         if (!allowOcr) return null
 
         val now = SystemClock.uptimeMillis()
         val minGap = if (fastOcr) FAST_OCR_INTERVAL_MS else OCR_MIN_INTERVAL_MS
         if (now - lastOcrAt < minGap) return null
         lastOcrAt = now
-        return pickClosest(ocr.findAll(step).map { Target(null, it, FoundVia.OCR) }, step.region)
+        return pickClosest(ocr.findAll(step, regionHint).map { Target(null, it, FoundVia.OCR) }, preferred)
     }
 
-    /** With several matches, prefer the one nearest to where the box was drawn while recording. */
+    /** With several matches, prefer the one nearest to where the word usually is. */
     private fun pickClosest(targets: List<Target>, region: Region?): Target? {
         if (targets.isEmpty()) return null
         if (region == null) return targets.first()

@@ -3,6 +3,7 @@ package com.wordtap.app.engine
 import android.accessibilityservice.AccessibilityService
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import com.wordtap.app.model.Step
 
 /** Reads the accessibility tree of every on-screen window except our own. */
@@ -55,6 +56,14 @@ class NodeFinder(private val service: AccessibilityService) {
             }
         }
         return best?.take(MAX_LABEL)
+    }
+
+    /** Package of the app the person is looking at (not the keyboard, system UI or WordTap). */
+    fun foregroundPackage(): String {
+        val apps = service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        val window = apps.firstOrNull { it.isActive } ?: apps.maxByOrNull { it.layer }
+        val pkg = window?.root?.packageName?.toString() ?: service.rootInActiveWindow?.packageName?.toString()
+        return pkg ?: UNKNOWN_PACKAGE
     }
 
     /** The biggest visible scrollable node (normally the main list), or null. */
@@ -116,5 +125,6 @@ class NodeFinder(private val service: AccessibilityService) {
         const val MAX_TEXT = 40
         const val MAX_LABEL = 60
         const val SYSTEM_UI = "com.android.systemui"
+        const val UNKNOWN_PACKAGE = "unknown"
     }
 }

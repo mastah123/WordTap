@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: bug fix = patch, new feature = minor, breaking change = major.
 
+## [0.4.0] - 2026-12-03
+
+### Added
+- Background learning, on by default, fully on-device. It learns where each word usually appears, how many scrolls it takes to reach it, and how long the screen takes to load.
+- Hints are shortcuts only: the word is always found and confirmed on screen before tapping.
+  - Region hint: OCR reads the usual area first, and with several matches the one nearest the usual place wins.
+  - Scroll hint: scrolls quickly to just before the usual spot, then searches normally.
+  - Timing hint: if screens have been loading slowly, the wait is extended automatically (up to 3 times your setting, never shorter).
+- Learns only from verified successes (word found, tapped, next screen appeared) in runs that finish. Failed and stopped runs teach nothing.
+- Rolling window of the latest 20 successes per step. A hint that fails twice in a row is dropped and relearned, which also adapts to app updates that move things.
+- Separate learning per app, screen size and font size.
+- Learning screen: shows what was learned in plain words, an on/off switch, and reset per macro or for everything.
+- Every step now has a stable id so learning survives edits and restarts.
+
+### Changed
+- The step check after a tap now reports whether the step was verified.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

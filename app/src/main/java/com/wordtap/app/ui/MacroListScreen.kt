@@ -53,9 +53,11 @@ fun MacroListScreen(
     var deleting by remember { mutableStateOf<Macro?>(null) }
     var naming by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var showLearning by remember { mutableStateOf(false) }
 
     when {
         showHistory -> HistoryScreen(onBack = { showHistory = false })
+        showLearning -> LearningScreen(onBack = { showLearning = false })
         creating || editing != null -> MacroEditorScreen(
             initial = editing,
             onSave = {
@@ -72,7 +74,10 @@ fun MacroListScreen(
             topBar = {
                 TopAppBar(
                     title = { Text("WordTap") },
-                    actions = { TextButton(onClick = { showHistory = true }) { Text("History") } },
+                    actions = {
+                        TextButton(onClick = { showLearning = true }) { Text("Learning") }
+                        TextButton(onClick = { showHistory = true }) { Text("History") }
+                    },
                 )
             },
             floatingActionButton = {

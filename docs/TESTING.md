@@ -74,3 +74,16 @@ Device: Android 11 or newer. Test version: see `app/build.gradle.kts`.
 - [ ] Lines show how it was found (accessibility, OCR, position) and the number of scrolls.
 - [ ] Repeated runs show "Run x" in the lines.
 - [ ] History keeps only the latest 50 runs. Clear removes all after confirming.
+
+## Learning
+- [ ] Learning screen opens from the top bar. Switch is ON by default.
+- [ ] After 1 to 2 successful runs, the entry says "Learning: x of 3 runs".
+- [ ] After 3 or more successful runs it shows a plain-words line, such as where the word usually is, scroll count and load time.
+- [ ] A run that fails or is stopped adds nothing to the learning screen.
+- [ ] A step that needs scrolling (3 or more scrolls) starts scrolling sooner on later runs and still taps the right word.
+- [ ] After a hint exists, move the target (different list order) and run twice: the hint is dropped after the second miss and the entry says "Learning" again.
+- [ ] With the switch OFF, runs behave as before and nothing is added or used.
+- [ ] Changing the font size or rotating the phone creates a separate entry.
+- [ ] "Reset" on a macro removes only that macro's entries. "Reset all learning" asks first and clears everything.
+- [ ] Editing a step (reorder, change wait time) keeps its learning. Copying a step starts fresh.
+- [ ] Learned hints never cause a tap on the wrong word: with the word missing, the run still fails with "not found".

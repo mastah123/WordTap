@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.wordtap.app.model.Macro
 import com.wordtap.app.model.Step
+import java.util.UUID
 
 /** Full-screen editor: rename the macro, set repeats, and add, edit, reorder, copy or delete steps. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,7 +107,7 @@ fun MacroEditorScreen(initial: Macro?, onSave: (Macro) -> Unit, onCancel: () -> 
                     onUp = { steps = steps.swap(index, index - 1) },
                     onDown = { steps = steps.swap(index, index + 1) },
                     onEdit = { dialogIndex = index },
-                    onCopy = { steps = steps.toMutableList().apply { add(index + 1, step) } },
+                    onCopy = { steps = steps.toMutableList().apply { add(index + 1, step.copy(id = UUID.randomUUID().toString())) } },
                     onDelete = { steps = steps.filterIndexed { i, _ -> i != index } },
                 )
             }

@@ -1,0 +1,50 @@
+package com.wordtap.app.data
+
+import com.wordtap.app.model.Macro
+import com.wordtap.app.model.MatchMode
+import com.wordtap.app.model.Step
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Converts macros to and from JSON text. Pure logic, no Android file access. */
+object MacroJson {
+    private const val DEFAULT_TIMEOUT_MS = 5_000L
+
+    fun encode(macros: List<Macro>): String {
+        val array = JSONArray()
+        macros.forEach { macro ->
+            val steps = JSONArray()
+            macro.steps.forEach { step ->
+                steps.put(
+                    JSONObject()
+                        .put("word", step.word)
+                        .put("mode", step.mode.name)
+                        .put("timeoutMs", step.timeoutMs),
+                )
+            }
+            array.put(JSONObject().put("id", macro.id).put("name", macro.name).put("steps", steps))
+        }
+        return JSONObject().put("version", 1).put("macros", array).toString()
+    }
+
+    fun decode(text: String): List<Macro> {
+        val array = JSONObject(text).optJSONArray("macros") ?: return emptyList()
+        return (0 until array.length()).map { i ->
+            val obj = array.getJSONObject(i)
+            val stepsArray = obj.optJSONArray("steps") ?: JSONArray()
+            Macro(
+                id = obj.getString("id"),
+                name = obj.getString("name"),
+                steps = (0 until stepsArray.length()).map { j ->
+                    val s = stepsArray.getJSONObject(j)
+                    Step(
+                        word = s.getString("word"),
+                        mode = runCatching { MatchMode.valueOf(s.getString("mode")) }
+                            .getOrDefault(MatchMode.EXACT),
+                        timeoutMs = s.optLong("timeoutMs", DEFAULT_TIMEOUT_MS),
+                    )
+                },
+            )
+        }
+    }
+}

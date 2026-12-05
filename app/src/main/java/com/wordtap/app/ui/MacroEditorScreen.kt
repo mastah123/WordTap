@@ -3,10 +3,12 @@ package com.wordtap.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -20,16 +22,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.wordtap.app.model.Macro
 import com.wordtap.app.model.Step
 
-/** Full-screen editor: rename the macro, and add, edit, reorder, copy or delete steps. */
+/** Full-screen editor: rename the macro, set repeats, and add, edit, reorder, copy or delete steps. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MacroEditorScreen(initial: Macro?, onSave: (Macro) -> Unit, onCancel: () -> Unit) {
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var steps by remember { mutableStateOf(initial?.steps.orEmpty()) }
+    var repeat by remember { mutableStateOf((initial?.repeatCount ?: 1).toString()) }
+    var pause by remember { mutableStateOf(((initial?.repeatDelayMs ?: 2_000L) / 1000).toString()) }
     // null = no dialog, -1 = adding a new step, otherwise the index being edited.
     var dialogIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -45,7 +50,14 @@ fun MacroEditorScreen(initial: Macro?, onSave: (Macro) -> Unit, onCancel: () -> 
                         enabled = name.isNotBlank() && steps.isNotEmpty(),
                         onClick = {
                             val base = initial ?: Macro(name = "", steps = emptyList())
-                            onSave(base.copy(name = name.trim(), steps = steps))
+                            onSave(
+                                base.copy(
+                                    name = name.trim(),
+                                    steps = steps,
+                                    repeatCount = (repeat.toIntOrNull() ?: 1).coerceIn(1, 999),
+                                    repeatDelayMs = (pause.toLongOrNull() ?: 2L).coerceIn(0L, 3600L) * 1000,
+                                ),
+                            )
                         },
                     ) { Text("Save") }
                 },
@@ -65,6 +77,26 @@ fun MacroEditorScreen(initial: Macro?, onSave: (Macro) -> Unit, onCancel: () -> 
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = repeat,
+                        onValueChange = { repeat = it.filter(Char::isDigit).take(3) },
+                        label = { Text("Repeat (times)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = pause,
+                        onValueChange = { pause = it.filter(Char::isDigit).take(4) },
+                        label = { Text("Pause between (s)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
             itemsIndexed(steps) { index, step ->
                 StepRow(

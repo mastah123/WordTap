@@ -7,23 +7,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** Wires the detection and tap parts together. One instance lives as long as the service. */
+/** Wires the detection, tap and scroll parts together. One instance lives as long as the service. */
 class Engine(service: AccessibilityService) {
     val nodes = NodeFinder(service)
     val tapper = Tapper(service)
     private val ocr = OcrEngine()
     val ocrFinder = OcrFinder(Screenshotter(service), ocr)
     val targets = TargetFinder(nodes, ocrFinder)
+    val scroller = Scroller(service, nodes, tapper)
 
-    private suspend fun snapshot(): Set<String> = withContext(Dispatchers.Default) { nodes.visibleTexts() }
+    /** Lowercase visible texts of the screen right now. */
+    suspend fun snapshot(): Set<String> = withContext(Dispatchers.Default) { nodes.visibleTexts() }
 
-    /** Waits until the visible texts stop changing (or the time runs out) and returns the final snapshot. */
-    suspend fun awaitSettled(maxMs: Long = SETTLE_MAX_MS): Set<String> {
-        delay(SETTLE_FIRST_DELAY_MS)
+    /** Waits until the visible texts stop changing (or time runs out) and returns the final snapshot. */
+    suspend fun awaitSettled(
+        maxMs: Long = SETTLE_MAX_MS,
+        firstDelayMs: Long = SETTLE_FIRST_DELAY_MS,
+        intervalMs: Long = SETTLE_INTERVAL_MS,
+    ): Set<String> {
+        delay(firstDelayMs)
         val deadline = SystemClock.uptimeMillis() + maxMs
         var previous = snapshot()
         while (SystemClock.uptimeMillis() < deadline) {
-            delay(SETTLE_INTERVAL_MS)
+            delay(intervalMs)
             val current = snapshot()
             if (current == previous) return current
             previous = current

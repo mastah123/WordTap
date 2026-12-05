@@ -1,6 +1,6 @@
 # WordTap
 
-![version](https://img.shields.io/badge/version-0.2.0-blue) ![platform](https://img.shields.io/badge/platform-Android%2011%2B-green) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![version](https://img.shields.io/badge/version-0.3.0-blue) ![platform](https://img.shields.io/badge/platform-Android%2011%2B-green) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 An on-screen macro for Android that finds words and elements on screen and taps them. It reads menu items, 3-dot options and labelled icons through the Android Accessibility API.
 
@@ -11,11 +11,13 @@ An on-screen macro for Android that finds words and elements on screen and taps 
 |---|---|---|
 | _coming soon_ | _coming soon_ | _coming soon_ |
 
-## Features (v0.2.0)
+## Features (v0.3.0)
 - Record macros: draw a box, see what was detected, tap for real, verify the screen changed
 - Detects text via accessibility, with on-device OCR as a fallback; position taps for text-free icons
-- Find a word by exact or partial match (visible text or content description) and tap it
-- Step editor: reorder, copy, delete, wait time, skip-or-stop, ask-before-tap
+- Auto-scroll until the word is found, with end-of-list and scroll-limit stops
+- Repeat a macro N times with a pause between runs
+- Run history with success or failure per step
+- Step editor: reorder, copy, delete, wait time, scroll, skip-or-stop, ask-before-tap
 - Floating draggable STOP button while a macro runs
 - Everything stored on-device
 
@@ -23,7 +25,7 @@ An on-screen macro for Android that finds words and elements on screen and taps 
 | Version | Focus |
 |---|---|
 | 0.2 | Done: recording, OCR fallback, verified taps, step editor |
-| 0.3 | Auto-scroll until found, screen-settle detection, repeat N times, run history |
+| 0.3 | Done: auto-scroll, repeat N times, run history |
 | 0.4 | Background learning (word region, scroll distance, timing) |
 | 0.5 | Icon matching, Quick Settings tile, export/import, volume-down backup stop |
 | 0.6 | Voice-activated macros |
@@ -45,6 +47,7 @@ Everything stays on the device. WordTap does not use the network and only stores
 CI builds with GitHub Actions (`.github/workflows/build.yml`) using JDK 17 and Gradle 8.9. Locally, open the project in Android Studio. For signed releases, add the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` and run the **Signed release** workflow. Never commit keystores.
 
 ## Limitations
+- Auto-scroll uses the largest scrollable list on screen. Horizontal carousels and nested lists may need a separate step.
 - OCR reads Latin scripts only for now. Apps that block screenshots (secure windows) cannot be read by OCR; accessibility text still works.
 - Undo during recording presses Back, which does not always reverse a tap.
 Some apps hide their content from accessibility services or block automation. Use WordTap responsibly and follow each app's terms; automated actions can get accounts flagged.

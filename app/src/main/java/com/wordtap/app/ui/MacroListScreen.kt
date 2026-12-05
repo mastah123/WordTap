@@ -52,9 +52,11 @@ fun MacroListScreen(
     var editing by remember { mutableStateOf<Macro?>(null) }
     var deleting by remember { mutableStateOf<Macro?>(null) }
     var naming by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
 
-    if (creating || editing != null) {
-        MacroEditorScreen(
+    when {
+        showHistory -> HistoryScreen(onBack = { showHistory = false })
+        creating || editing != null -> MacroEditorScreen(
             initial = editing,
             onSave = {
                 vm.save(it)
@@ -66,9 +68,13 @@ fun MacroListScreen(
                 editing = null
             },
         )
-    } else {
-        Scaffold(
-            topBar = { TopAppBar(title = { Text("WordTap") }) },
+        else -> Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("WordTap") },
+                    actions = { TextButton(onClick = { showHistory = true }) { Text("History") } },
+                )
+            },
             floatingActionButton = {
                 ExtendedFloatingActionButton(onClick = {
                     if (serviceOn) {

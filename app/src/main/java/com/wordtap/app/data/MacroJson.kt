@@ -11,15 +11,24 @@ import org.json.JSONObject
 /** Converts macros to and from JSON text. Pure logic, no Android file access. */
 object MacroJson {
     private const val DEFAULT_TIMEOUT_MS = 5_000L
+    private const val DEFAULT_MAX_SCROLLS = 15
+    private const val DEFAULT_REPEAT_DELAY_MS = 2_000L
 
     fun encode(macros: List<Macro>): String {
         val array = JSONArray()
         macros.forEach { macro ->
             val steps = JSONArray()
             macro.steps.forEach { steps.put(encodeStep(it)) }
-            array.put(JSONObject().put("id", macro.id).put("name", macro.name).put("steps", steps))
+            array.put(
+                JSONObject()
+                    .put("id", macro.id)
+                    .put("name", macro.name)
+                    .put("repeatCount", macro.repeatCount)
+                    .put("repeatDelayMs", macro.repeatDelayMs)
+                    .put("steps", steps),
+            )
         }
-        return JSONObject().put("version", 2).put("macros", array).toString()
+        return JSONObject().put("version", 3).put("macros", array).toString()
     }
 
     private fun encodeStep(step: Step): JSONObject {
@@ -31,6 +40,8 @@ object MacroJson {
             .put("confirmBeforeTap", step.confirmBeforeTap)
             .put("verified", step.verified)
             .put("afterSignature", JSONArray(step.afterSignature))
+            .put("autoScroll", step.autoScroll)
+            .put("maxScrolls", step.maxScrolls)
         step.region?.let {
             obj.put("region", JSONArray(listOf(it.left, it.top, it.right, it.bottom)))
         }
@@ -46,6 +57,8 @@ object MacroJson {
                 id = obj.getString("id"),
                 name = obj.getString("name"),
                 steps = (0 until stepsArray.length()).map { j -> decodeStep(stepsArray.getJSONObject(j)) },
+                repeatCount = obj.optInt("repeatCount", 1),
+                repeatDelayMs = obj.optLong("repeatDelayMs", DEFAULT_REPEAT_DELAY_MS),
             )
         }
     }
@@ -63,6 +76,8 @@ object MacroJson {
             afterSignature = after?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
             region = s.optJSONArray("region")?.takeIf { it.length() == 4 }
                 ?.let { Region(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3)) },
+            autoScroll = s.optBoolean("autoScroll", true),
+            maxScrolls = s.optInt("maxScrolls", DEFAULT_MAX_SCROLLS),
         )
     }
 }

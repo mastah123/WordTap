@@ -7,7 +7,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Taps a target: clicks the nearest clickable ancestor, or falls back to a gesture at its center. */
+/** Taps and swipes. Taps click the nearest clickable ancestor, or fall back to a gesture at the center. */
 class Tapper(private val service: AccessibilityService) {
 
     suspend fun tap(target: Target): Boolean {
@@ -18,8 +18,11 @@ class Tapper(private val service: AccessibilityService) {
         }
         val bounds = target.bounds
         if (bounds.isEmpty()) return false
-        return tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+        return dispatch(Path().apply { moveTo(bounds.exactCenterX(), bounds.exactCenterY()) }, TAP_DURATION_MS)
     }
+
+    suspend fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long): Boolean =
+        dispatch(Path().apply { moveTo(x1, y1); lineTo(x2, y2) }, durationMs)
 
     private fun clickableAncestor(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         var current: AccessibilityNodeInfo? = node
@@ -32,10 +35,9 @@ class Tapper(private val service: AccessibilityService) {
         return null
     }
 
-    private suspend fun tapAt(x: Float, y: Float): Boolean = suspendCancellableCoroutine { cont ->
-        val path = Path().apply { moveTo(x, y) }
+    private suspend fun dispatch(path: Path, durationMs: Long): Boolean = suspendCancellableCoroutine { cont ->
         val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, TAP_DURATION_MS))
+            .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs))
             .build()
         val dispatched = service.dispatchGesture(
             gesture,

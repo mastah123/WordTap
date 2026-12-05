@@ -50,3 +50,27 @@ Device: Android 11 or newer. Test version: see `app/build.gradle.kts`.
 - [ ] STOP button can be dragged and does not trigger when dragged.
 - [ ] Starting a run during a recording (or the reverse) is refused.
 - [ ] Opening WordTap afterwards shows the last run status.
+
+## Auto-scroll
+- [ ] Word below the fold in a long list: after about 2.5 s the screen scrolls down and the word is tapped.
+- [ ] Word above the current position: the macro scrolls down to the end, then back up, and finds it.
+- [ ] Word that does not exist: the scrolling stops at the end of the list (or at the scroll limit) and the step fails with "not found after N scrolls".
+- [ ] Status card shows "scrolling x/N" while it searches.
+- [ ] Switching "Scroll to find it" off makes the step fail after its wait time with no scrolling.
+- [ ] Max scrolls limits the search (try 2).
+- [ ] A word that exists only inside an image is found by OCR while scrolling.
+- [ ] A screen that loads slowly (word appears after 2 s) is tapped without scrolling.
+
+## Repeat
+- [ ] Repeat 3 times with a 2 s pause: the macro runs three times, status shows "run x/3".
+- [ ] Repeat 1 behaves like before.
+- [ ] STOP during a pause ends all remaining repeats.
+- [ ] A failing step with "stop" ends all repeats. With "skip" the next repeat still runs.
+- [ ] Card shows "Repeats N times". Values persist after reopening the app.
+
+## History
+- [ ] Every run (finished, failed or stopped) appears in History with its time and duration.
+- [ ] Tapping a run shows one line per step: tapped, skipped, not found, tap failed or skipped by you.
+- [ ] Lines show how it was found (accessibility, OCR, position) and the number of scrolls.
+- [ ] Repeated runs show "Run x" in the lines.
+- [ ] History keeps only the latest 50 runs. Clear removes all after confirming.

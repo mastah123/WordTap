@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: bug fix = patch, new feature = minor, breaking change = major.
 
+## [0.3.0] - 2026-12-03
+
+### Added
+- Auto-scroll: when a word is not on screen, WordTap scrolls down, then up, until it appears. It stops at the end of the list, when a scroll no longer changes the screen, or at a per-step scroll limit (15 by default).
+- Repeat a macro N times with a pause between runs (set in the macro editor).
+- Run history: the last 50 runs with success or failure per step, how each target was found, scrolls used and time taken. Open it from the History button.
+- Live status shows the current run (x of N) and scroll progress.
+- Per-step "Scroll to find it" switch and scroll limit.
+
+### Changed
+- Existing steps now scroll to find missing words. Turn it off per step in the step editor.
+- Screen-settle detection also drives scrolling, with a faster check between pages.
+- OCR is checked on every page while scrolling.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

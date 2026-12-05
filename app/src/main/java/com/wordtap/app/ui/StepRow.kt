@@ -54,6 +54,7 @@ private fun describe(step: Step): String {
         if (step.onNotFound == NotFoundAction.STOP) "stop if missing" else "skip if missing",
     )
     if (step.confirmBeforeTap) parts.add("asks before tap")
+    if (step.autoScroll && step.mode != MatchMode.POSITION) parts.add("scrolls up to ${step.maxScrolls}")
     parts.add(if (step.verified) "\u2713 verified" else "unverified")
     return parts.joinToString(" \u00b7 ")
 }

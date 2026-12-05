@@ -9,31 +9,43 @@ import com.wordtap.app.model.Step
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+enum class FoundVia(val label: String) {
+    ACCESSIBILITY("accessibility"),
+    OCR("OCR"),
+    POSITION("position"),
+}
+
 /** Something to tap: an accessibility node (preferred) or a plain screen rectangle (OCR / position). */
-data class Target(val node: AccessibilityNodeInfo?, val bounds: Rect)
+data class Target(
+    val node: AccessibilityNodeInfo?,
+    val bounds: Rect,
+    val via: FoundVia = FoundVia.POSITION,
+)
 
 /** Looks in the accessibility tree first, then falls back to OCR (throttled, as screenshots are rate limited). */
 class TargetFinder(private val nodes: NodeFinder, private val ocr: OcrFinder) {
     private var lastOcrAt = 0L
 
-    suspend fun find(step: Step, allowOcr: Boolean = true): Target? {
+    /** [fastOcr] shortens the OCR throttle, used while scrolling when every page must be checked. */
+    suspend fun find(step: Step, allowOcr: Boolean = true, fastOcr: Boolean = false): Target? {
         if (step.mode == MatchMode.POSITION) {
-            return step.region?.let { Target(null, it.toRect()) }
+            return step.region?.let { Target(null, it.toRect(), FoundVia.POSITION) }
         }
         val fromTree = withContext(Dispatchers.Default) {
             nodes.findAll(step).mapNotNull { node ->
                 val bounds = Rect()
                 node.getBoundsInScreen(bounds)
-                if (bounds.isEmpty()) null else Target(node, bounds)
+                if (bounds.isEmpty()) null else Target(node, bounds, FoundVia.ACCESSIBILITY)
             }
         }
         pickClosest(fromTree, step.region)?.let { return it }
         if (!allowOcr) return null
 
         val now = SystemClock.uptimeMillis()
-        if (now - lastOcrAt < OCR_MIN_INTERVAL_MS) return null
+        val minGap = if (fastOcr) FAST_OCR_INTERVAL_MS else OCR_MIN_INTERVAL_MS
+        if (now - lastOcrAt < minGap) return null
         lastOcrAt = now
-        return pickClosest(ocr.findAll(step).map { Target(null, it) }, step.region)
+        return pickClosest(ocr.findAll(step).map { Target(null, it, FoundVia.OCR) }, step.region)
     }
 
     /** With several matches, prefer the one nearest to where the box was drawn while recording. */
@@ -51,5 +63,6 @@ class TargetFinder(private val nodes: NodeFinder, private val ocr: OcrFinder) {
 
     private companion object {
         const val OCR_MIN_INTERVAL_MS = 1_200L
+        const val FAST_OCR_INTERVAL_MS = 450L
     }
 }

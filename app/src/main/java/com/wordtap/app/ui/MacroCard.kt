@@ -31,6 +31,9 @@ fun MacroCard(
                 macro.steps.joinToString(" \u2192 ") { it.word },
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (macro.repeatCount > 1) {
+                Text("Repeats ${macro.repeatCount} times", style = MaterialTheme.typography.bodySmall)
+            }
             Row {
                 TextButton(onClick = onRun, enabled = canRun, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Run") }
                 TextButton(onClick = onRecord, enabled = canRun, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Record") }

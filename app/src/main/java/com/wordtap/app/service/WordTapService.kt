@@ -3,6 +3,7 @@ package com.wordtap.app.service
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
+import com.wordtap.app.data.HistoryRepository
 import com.wordtap.app.data.MacroRepository
 import com.wordtap.app.engine.Engine
 import com.wordtap.app.engine.MacroRunner
@@ -30,7 +31,8 @@ class WordTapService : AccessibilityService() {
         engine = Engine(this)
         overlay = StopOverlay(this) { stopMacro() }
         confirmOverlay = ConfirmOverlay(this)
-        runner = MacroRunner(engine, confirmOverlay::ask)
+        val history = HistoryRepository(applicationContext)
+        runner = MacroRunner(engine, confirmOverlay::ask) { history.add(it) }
         instance = this
     }
 

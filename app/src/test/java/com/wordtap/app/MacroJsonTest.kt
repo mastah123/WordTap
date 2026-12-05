@@ -8,6 +8,7 @@ import com.wordtap.app.model.Region
 import com.wordtap.app.model.Step
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MacroJsonTest {
@@ -16,6 +17,8 @@ class MacroJsonTest {
             Macro(
                 id = "a1",
                 name = "Auto report",
+                repeatCount = 10,
+                repeatDelayMs = 5_000L,
                 steps = listOf(
                     Step("More options", MatchMode.PARTIAL, 3_000L),
                     Step(
@@ -27,6 +30,8 @@ class MacroJsonTest {
                         verified = true,
                         afterSignature = listOf("spam", "harassment"),
                         region = Region(10, 20, 300, 400),
+                        autoScroll = false,
+                        maxScrolls = 7,
                     ),
                 ),
             ),
@@ -34,13 +39,18 @@ class MacroJsonTest {
         assertEquals(macros, MacroJson.decode(MacroJson.encode(macros)))
     }
 
-    @Test fun version1FilesStillLoadWithDefaults() {
+    @Test fun olderFilesLoadWithDefaults() {
         val json = """{"version":1,"macros":[{"id":"x","name":"n","steps":[{"word":"w","mode":"EXACT","timeoutMs":4000}]}]}"""
-        val step = MacroJson.decode(json).first().steps.first()
+        val macro = MacroJson.decode(json).first()
+        val step = macro.steps.first()
         assertEquals(NotFoundAction.STOP, step.onNotFound)
         assertEquals(false, step.confirmBeforeTap)
         assertEquals(emptyList<String>(), step.afterSignature)
         assertNull(step.region)
+        assertTrue(step.autoScroll)
+        assertEquals(15, step.maxScrolls)
+        assertEquals(1, macro.repeatCount)
+        assertEquals(2_000L, macro.repeatDelayMs)
     }
 
     @Test fun unknownModeFallsBackToExact() {

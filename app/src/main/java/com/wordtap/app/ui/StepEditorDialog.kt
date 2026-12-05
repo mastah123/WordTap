@@ -35,6 +35,8 @@ fun StepEditorDialog(initial: Step?, onSave: (Step) -> Unit, onDismiss: () -> Un
     var timeout by remember { mutableStateOf((base.timeoutMs / 1000).toString()) }
     var onNotFound by remember { mutableStateOf(base.onNotFound) }
     var confirm by remember { mutableStateOf(base.confirmBeforeTap) }
+    var autoScroll by remember { mutableStateOf(base.autoScroll) }
+    var maxScrolls by remember { mutableStateOf(base.maxScrolls.toString()) }
     val modes = listOf(MatchMode.EXACT, MatchMode.PARTIAL, MatchMode.POSITION)
 
     AlertDialog(
@@ -64,6 +66,22 @@ fun StepEditorDialog(initial: Step?, onSave: (Step) -> Unit, onDismiss: () -> Un
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                 )
+                if (mode != MatchMode.POSITION) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = autoScroll, onCheckedChange = { autoScroll = it })
+                        Spacer(Modifier.width(8.dp))
+                        Text("Scroll to find it")
+                    }
+                    if (autoScroll) {
+                        OutlinedTextField(
+                            value = maxScrolls,
+                            onValueChange = { maxScrolls = it.filter(Char::isDigit).take(2) },
+                            label = { Text("Max scrolls") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                        )
+                    }
+                }
                 Text("If not found")
                 ChoiceRow(
                     options = listOf("Stop macro", "Skip step"),
@@ -93,6 +111,8 @@ fun StepEditorDialog(initial: Step?, onSave: (Step) -> Unit, onDismiss: () -> Un
                             confirmBeforeTap = confirm,
                             verified = base.verified && !changed,
                             afterSignature = if (changed) emptyList() else base.afterSignature,
+                            autoScroll = autoScroll,
+                            maxScrolls = (maxScrolls.toIntOrNull() ?: 15).coerceIn(1, 50),
                         ),
                     )
                 },

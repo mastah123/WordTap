@@ -25,10 +25,16 @@ data class Step(
     val afterSignature: List<String> = emptyList(),
     /** The box drawn during recording. Used as a hint when several matches exist. */
     val region: Region? = null,
+    /** Scroll the screen to look for the word when it is not visible. */
+    val autoScroll: Boolean = true,
+    /** Scroll limit per search (down, then back up). */
+    val maxScrolls: Int = 15,
 )
 
 data class Macro(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val steps: List<Step>,
+    val repeatCount: Int = 1,
+    val repeatDelayMs: Long = 2_000L,
 )

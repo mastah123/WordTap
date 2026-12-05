@@ -57,6 +57,26 @@ class NodeFinder(private val service: AccessibilityService) {
         return best?.take(MAX_LABEL)
     }
 
+    /** The biggest visible scrollable node (normally the main list), or null. */
+    fun largestScrollable(): AccessibilityNodeInfo? {
+        var best: AccessibilityNodeInfo? = null
+        var bestArea = 0L
+        for (root in roots()) {
+            walk(root, 0) { node ->
+                if (node.isScrollable && node.isVisibleToUser) {
+                    val r = Rect()
+                    node.getBoundsInScreen(r)
+                    val area = r.width().toLong() * r.height()
+                    if (area > bestArea) {
+                        best = node
+                        bestArea = area
+                    }
+                }
+            }
+        }
+        return best
+    }
+
     fun roots(includeSystemUi: Boolean = true): List<AccessibilityNodeInfo> {
         val result = mutableListOf<AccessibilityNodeInfo>()
         service.windows.forEach { window -> window.root?.let { result.add(it) } }

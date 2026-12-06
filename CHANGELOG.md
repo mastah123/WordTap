@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: bug fix = patch, new feature = minor, breaking change = major.
 
+## [0.6.1] - 2026-12-03
+
+### Fixed
+- Build error in the macro list screen: the quick-launch state was used before it was declared.
+
+### Changed
+- README: added a download button that links to the latest release.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added

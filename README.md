@@ -2,11 +2,15 @@
 
 **Screen macros for Android that read what is on screen, then tap it for you.**
 
-![Version](https://img.shields.io/badge/version-0.6.0-blue)
+![Version](https://img.shields.io/badge/version-0.6.1-blue)
 ![Android](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+
+[![Download the latest APK](https://img.shields.io/badge/Download-latest%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](../../releases/latest)
+
+Signed builds are on the [Releases page](../../releases). Every push to `master` also uploads a debug APK to the Actions tab.
 
 WordTap records a sequence of taps as macros that find their targets by what they say or look like, not by fixed screen coordinates. A macro that taps "More options", then "Report" keeps working when the menu moves, the list scrolls or the app is slow to load. Everything runs on the device.
 
@@ -90,7 +94,7 @@ docs/TESTING.md  Manual test checklist
 
 **Requirements:** Android 11 or newer, and JDK 17 plus Android Studio (or Gradle 8.9) to build.
 
-1. **Build or download** the APK. CI builds a debug APK on every push to `master`, and tagged releases publish a signed APK.
+1. **Download** the latest APK with the button above, or build it yourself. CI builds a debug APK on every push to `master`, and tagged releases publish a signed APK.
 2. **Install** it and open WordTap.
 3. **Enable the service:** tap **Accessibility**, then turn on **WordTap**. For sideloaded installs, if the switch is greyed out, open **App info**, use the three-dot menu and choose **Allow restricted settings**, then try again.
 4. **Record a macro:** tap **Record macro**, name it, open the screen you need, then use the panel: **Draw box**, check the detection, **Tap**, repeat, and **Done**.
@@ -132,8 +136,8 @@ Give a macro a voice phrase in its editor, for example "auto report".
 To cut a release: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add the version to `CHANGELOG.md`, commit, then push a matching tag.
 
 ```bash
-git tag v0.6.0
-git push origin v0.6.0
+git tag v0.6.1
+git push origin v0.6.1
 ```
 
 The workflow stops if the tag does not match `versionName`.

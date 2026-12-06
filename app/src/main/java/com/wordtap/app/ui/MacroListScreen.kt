@@ -47,6 +47,7 @@ fun MacroListScreen(
     val context = LocalContext.current
 
     var serviceOn by remember { mutableStateOf(isServiceEnabled(context)) }
+    var quickId by remember { mutableStateOf(AppSettings(context).quickMacroId) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         serviceOn = isServiceEnabled(context)
         vm.reload()
@@ -61,7 +62,6 @@ fun MacroListScreen(
     var showHistory by remember { mutableStateOf(false) }
     var showLearning by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-    var quickId by remember { mutableStateOf(AppSettings(context).quickMacroId) }
 
     when {
         showHistory -> HistoryScreen(onBack = { showHistory = false })
